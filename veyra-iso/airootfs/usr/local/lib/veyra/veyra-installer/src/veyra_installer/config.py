@@ -54,7 +54,7 @@ BASE_PACKAGES = [
     "nm-connection-editor",
 
     # 7. Fonts, icons and themes
-    "noto-fonts", "ttf-jetbrains-mono-nerd", "ttf-nerd-fonts-symbols",
+    "noto-fonts", "noto-fonts-emoji", "ttf-jetbrains-mono-nerd", "ttf-nerd-fonts-symbols",
     "ttf-nerd-fonts-symbols-common", "inter-font",
     "adw-gtk-theme", "papirus-icon-theme", "adwaita-cursors",
 
