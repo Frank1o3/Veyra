@@ -71,7 +71,7 @@ BASE_PACKAGES = [
     "clang", "clang-tools-extra", "llvm", "llvm-libs", "lld", "libc++", "libc++abi",
     "lib32-glibc", "lib32-gcc-libs", "cmake", "ninja", "ccache",
     "gdb", "lldb", "valgrind", "strace",
-    "nodejs", "npm", "neovim", "tree-sitter-cli",
+    "nodejs", "npm", "direnv", "neovim", "tree-sitter-cli",
     "python-gobject", "python-numpy", "python-pillow",
     "shellcheck", "shfmt", "sqlite",
 

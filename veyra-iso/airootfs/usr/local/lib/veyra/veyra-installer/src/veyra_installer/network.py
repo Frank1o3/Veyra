@@ -21,25 +21,18 @@ def have_network() -> bool:
     )
 
 
-def ensure_network() -> bool:
+def ensure_network() -> None:
     run("systemctl start NetworkManager.service", check=False, log=False)
     run("rfkill unblock wifi", check=False, log=False)
     time.sleep(2)
     while not have_network():
         console.print("\n[yellow]No internet connection detected.[/]")
         choice = Prompt.ask(
-            "  [1] open network setup (nmtui)  [2] retry  [3] continue without network",
-            choices=["1", "2", "3"],
+            "  [1] open network setup (nmtui)  [2] retry",
+            choices=["1", "2"],
             default="1",
         )
         if choice == "1":
             run("nmtui", check=False, log=False)
             time.sleep(3)
-        elif choice == "3":
-            console.print(
-                "[yellow]Continuing without network; package source choices "
-                "will use the bundled ISO caches.[/]"
-            )
-            return False
     console.print("[green]Network connection OK.[/]")
-    return True

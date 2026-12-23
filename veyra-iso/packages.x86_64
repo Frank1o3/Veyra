@@ -10,6 +10,8 @@ linux-cachyos
 linux-firmware
 mkinitcpio-archiso
 networkmanager
+curl
+rfkill
 zsh
 limine
 efibootmgr
