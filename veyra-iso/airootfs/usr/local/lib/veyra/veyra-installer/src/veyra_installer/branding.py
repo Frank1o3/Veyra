@@ -1,19 +1,9 @@
-"""Veyra identity for the installed system and Fastfetch."""
+"""Veyra identity for installed-system release metadata."""
 from __future__ import annotations
 
 import re
 
 from .shell import target
-
-
-FASTFETCH_CONFIG = r'''{
-  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
-  "logo": {
-    "type": "data-raw",
-    "source": "    __      __\n   / /___  / /____  ____ _\n  / / __ \\/ __/ _ \\/ __ `/\n / / /_/ / /_/  __/ /_/ /\n/_/\\____/\\__/\\___/\\__,_/\n\n     V E Y R A   O S"
-  }
-}
-'''
 
 
 def set_os_release_identity() -> None:
@@ -36,9 +26,3 @@ def set_os_release_identity() -> None:
         else:
             content += f"\n{line}"
     path.write_text(content.rstrip() + "\n")
-
-
-def install_fastfetch_config(username: str) -> None:
-    config = target(f"/home/{username}/.config/fastfetch/config.jsonc")
-    config.parent.mkdir(parents=True, exist_ok=True)
-    config.write_text(FASTFETCH_CONFIG)

@@ -91,8 +91,10 @@ The ISO and installed package set explicitly include `libarchive`, which
 provides `bsdtar` for package builds.
 
 The installed system identifies itself as Veyra while retaining Arch Linux
-compatibility metadata. Fastfetch uses a Veyra ASCII logo instead of selecting
-the Arch logo from the base system.
+compatibility metadata. Fastfetch's Veyra logo and system-information layout
+come from the bundled dotfiles, so the full display stays editable in one place.
+The installed user is added to the `i2c` group, and the system installs udev
+permissions for monitor DDC/CI and kernel backlight controls.
 
 ## Desktop configuration
 
@@ -104,9 +106,10 @@ wallpaper picker, power menu and cheatsheet; the Settings page in Control Center
 and the Quickshell Polkit authentication dialog. The installer copies these into
 the new user's home and enables SDDM. Polkit is installed as the system
 authentication service, while Quickshell provides the desktop prompt. The
-AUR-only Wallust executable and Catppuccin cursor package are not built during
-installation; without Wallust, wallpaper changes still work but do not
-regenerate the color palette.
+The AUR-only Wallust executable, Catppuccin cursor package, and Temurin JDK are
+installed by the network-dependent first-boot service. Offline installs still
+complete without these packages; Wallust-driven palette regeneration becomes
+available after the service succeeds.
 
 ## Layout
 

@@ -4,6 +4,7 @@ SUPPLEMENTARY_GROUPS = [
     "docker",
     "rfkill",
     "users",
+    "i2c",
     "video",
     "storage",
     "lp",
@@ -33,6 +34,8 @@ BASE_PACKAGES = [
     # 3. Core services and system access
     "sudo", "networkmanager", "openssh", "udisks2", "upower",
     "bluez", "bluez-utils", "iptables", "nftables", "ufw", "ufw-extras",
+    "i2c-tools", "glibc-locales", "glib2", "glib2-devel", "libusb", "libcap-ng",
+    "libcaca", "libcdio", "libcdio-paranoia", "giflib",
 
     # 4. Shell and command-line essentials
     "fish", "git", "nano", "curl", "wget", "rsync", "libarchive",
@@ -65,9 +68,11 @@ BASE_PACKAGES = [
 
     # 9. Development toolchain
     "base-devel", "paru", "python", "uv", "ty", "ruff", "rustup",
-    "clang", "llvm", "clang-tools-extra", "cmake", "ninja", "ccache",
+    "clang", "clang-tools-extra", "llvm", "llvm-libs", "lld", "libc++", "libc++abi",
+    "lib32-glibc", "lib32-gcc-libs", "cmake", "ninja", "ccache",
     "gdb", "lldb", "valgrind", "strace",
     "nodejs", "npm", "neovim", "tree-sitter-cli",
+    "python-gobject", "python-numpy", "python-pillow",
     "shellcheck", "shfmt", "sqlite",
 
     # 10. Optional extras

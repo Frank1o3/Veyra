@@ -62,8 +62,6 @@ def test_install_dotfiles_stages_to_var_tmp(monkeypatch, tmp_path: Path) -> None
 
     monkeypatch.setattr(system, "run", fake_run)
     monkeypatch.setattr(system, "chroot", fake_chroot)
-    monkeypatch.setattr(system.branding, "install_fastfetch_config", MagicMock())
-
     cfg = {"username": "testuser", "xkb_layout": "us"}
     system.install_dotfiles(cfg)
 

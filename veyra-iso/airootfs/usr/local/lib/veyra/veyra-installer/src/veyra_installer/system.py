@@ -54,6 +54,14 @@ def configure_system(cfg: dict) -> None:
     )
     put("/etc/locale.conf", f"LANG={cfg['locale']}\n")
     branding.set_os_release_identity()
+    put(
+        "/etc/udev/rules.d/90-veyra-display-permissions.rules",
+        '# Veyra: allow the desktop user to control monitor DDC/CI and backlights.\n'
+        'SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"\n'
+        'ACTION=="add", SUBSYSTEM=="backlight", '
+        'RUN+="/usr/bin/chgrp video $sys$devpath/brightness", '
+        'RUN+="/usr/bin/chmod g+w $sys$devpath/brightness"\n',
+    )
     put("/etc/vconsole.conf", f"KEYMAP={cfg['console_keymap']}\n")
     put(
         "/etc/X11/xorg.conf.d/00-keyboard.conf",
@@ -111,8 +119,6 @@ def install_dotfiles(cfg: dict) -> None:
         chroot("/var/tmp/veyra-dotfiles/setup.sh", "--config-only", "--user", user)
     finally:
         run(["rm", "-rf", staged], check=False)
-    branding.install_fastfetch_config(cfg["username"])
-    chroot("chown", "-R", f"{user}:{user}", f"/home/{cfg['username']}/.config/fastfetch")
 
     # The dotfiles hardcode kb_layout = "us"; apply the chosen layout.
     # input.lua is seed-only in sync-config.py, so updates won't undo this.
