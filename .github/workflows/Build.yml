@@ -42,12 +42,23 @@ jobs:
           pacman-key --init
           pacman-key --populate archlinux
 
+          # This starts from plain Arch, so CachyOS packages are not in a
+          # configured repository yet. Trust CachyOS's signing key, then
+          # bootstrap its keyring and mirrorlists from the official packages.
+          pacman-key --recv-keys F3B607488DB35A47 --keyserver keyserver.ubuntu.com
+          pacman-key --lsign-key F3B607488DB35A47
+          pacman -U --noconfirm \
+            'https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-keyring-20240331-1-any.pkg.tar.zst' \
+            'https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-mirrorlist-27-1-any.pkg.tar.zst' \
+            'https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-v3-mirrorlist-27-1-any.pkg.tar.zst' \
+            'https://mirror.cachyos.org/repo/x86_64/cachyos/cachyos-v4-mirrorlist-27-1-any.pkg.tar.zst'
+          pacman-key --populate cachyos
+
           # Refresh the package database and install build tools
           pacman -Syu --noconfirm
           pacman -S --noconfirm --needed \
             base-devel \
             archlinux-keyring \
-            cachyos-keyring \
             archiso \
             git \
             rsync \
