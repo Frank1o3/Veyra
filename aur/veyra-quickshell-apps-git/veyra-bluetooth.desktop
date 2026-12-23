@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Veyra Bluetooth
+Comment=Manage Bluetooth adapter, devices, and pairing
+Exec=veyra-app-launch desktopApp open bluetooth
+Icon=bluetooth
+Terminal=false
+Type=Application
+Categories=Settings;HardwareSettings;
+StartupNotify=false

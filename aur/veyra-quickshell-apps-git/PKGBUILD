@@ -1,0 +1,57 @@
+pkgname=veyra-quickshell-apps-git
+pkgver=0.r1.g0000000
+pkgrel=1
+pkgdesc='Veyra dashboard and desktop settings apps for Quickshell'
+arch=('any')
+url='https://github.com/Frank1o3/dotfiles'
+license=('BSD-3-Clause')
+depends=('bash' 'hyprland' 'quickshell')
+optdepends=(
+  'awww: wallpaper rendering and transitions'
+  'wallust: generate wallpaper-based color palettes'
+)
+makedepends=('git')
+provides=('veyra-quickshell-apps')
+conflicts=('veyra-quickshell-apps')
+source=(
+  'dotfiles::git+https://github.com/Frank1o3/dotfiles.git'
+  'veyra-app-launch'
+  'veyra-control-center.desktop'
+  'veyra-appearance.desktop'
+  'veyra-wallpaper.desktop'
+  'veyra-displays.desktop'
+  'veyra-settings.desktop'
+  'veyra-wifi.desktop'
+  'veyra-bluetooth.desktop'
+  'veyra-system.desktop'
+)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+pkgver() {
+  cd "$srcdir/dotfiles"
+  printf '0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+package() {
+  install -d "$pkgdir/usr/share/veyra/quickshell"
+  cp -a "$srcdir/dotfiles/quickshell/." "$pkgdir/usr/share/veyra/quickshell/"
+
+  install -Dm755 "$srcdir/veyra-app-launch" \
+    "$pkgdir/usr/bin/veyra-app-launch"
+  install -Dm644 "$srcdir/veyra-control-center.desktop" \
+    "$pkgdir/usr/share/applications/veyra-control-center.desktop"
+  install -Dm644 "$srcdir/veyra-appearance.desktop" \
+    "$pkgdir/usr/share/applications/veyra-appearance.desktop"
+  install -Dm644 "$srcdir/veyra-wallpaper.desktop" \
+    "$pkgdir/usr/share/applications/veyra-wallpaper.desktop"
+  install -Dm644 "$srcdir/veyra-displays.desktop" \
+    "$pkgdir/usr/share/applications/veyra-displays.desktop"
+  install -Dm644 "$srcdir/veyra-settings.desktop" \
+    "$pkgdir/usr/share/applications/veyra-settings.desktop"
+  install -Dm644 "$srcdir/veyra-wifi.desktop" \
+    "$pkgdir/usr/share/applications/veyra-wifi.desktop"
+  install -Dm644 "$srcdir/veyra-bluetooth.desktop" \
+    "$pkgdir/usr/share/applications/veyra-bluetooth.desktop"
+  install -Dm644 "$srcdir/veyra-system.desktop" \
+    "$pkgdir/usr/share/applications/veyra-system.desktop"
+}

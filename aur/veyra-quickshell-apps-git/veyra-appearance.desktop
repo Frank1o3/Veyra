@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Veyra Appearance
+Comment=Choose a wallpaper and configure the generated color palette
+Exec=veyra-app-launch appearance open
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Type=Application
+Categories=Settings;DesktopSettings;
+StartupNotify=false

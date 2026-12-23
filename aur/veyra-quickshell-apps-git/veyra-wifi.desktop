@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Veyra Wi-Fi
+Comment=Manage wireless networks and connection status
+Exec=veyra-app-launch desktopApp open wifi
+Icon=network-wireless
+Terminal=false
+Type=Application
+Categories=Settings;Network;
+StartupNotify=false

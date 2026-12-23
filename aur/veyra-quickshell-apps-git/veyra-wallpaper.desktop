@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Veyra Wallpaper
+Comment=Browse and apply desktop wallpapers
+Exec=veyra-app-launch wallpaper open
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Type=Application
+Categories=Settings;Graphics;
+StartupNotify=false

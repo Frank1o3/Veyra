@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Veyra Displays
+Comment=Adjust display brightness and access screen controls
+Exec=veyra-app-launch desktopApp open displays
+Icon=video-display
+Terminal=false
+Type=Application
+Categories=Settings;HardwareSettings;
+StartupNotify=false

@@ -1,4 +1,4 @@
-"""Post-install extras: Rivet package manager and the self-deleting first-boot AUR service."""
+"""Post-install extras: Rivet package manager and visible first-login AUR setup."""
 from __future__ import annotations
 
 import os
@@ -9,29 +9,15 @@ from .shell import chroot, put, run, target
 from .ui import step
 
 FIRSTBOOT_SCRIPT_PATH = "/usr/local/lib/veyra/firstboot-aur.sh"
+FIRSTBOOT_LAUNCH_PATH = "/usr/local/lib/veyra/firstboot-launch.sh"
 FIRSTBOOT_MARKER = "/var/lib/veyra/firstboot-pending"
-
-ONLINE_SCRIPT = """#!/bin/sh
-for _ in $(seq 1 12); do
-    curl -fsI --max-time 5 https://aur.archlinux.org >/dev/null 2>&1 && exit 0
-    sleep 5
-done
-exit 1
-"""
-
-DISPATCHER = """#!/bin/sh
-case "$2" in
-    up|connectivity-change|dhcp4-change) ;;
-    *) exit 0 ;;
-esac
-[ -e /var/lib/veyra/firstboot-pending ] || exit 0
-systemctl start --no-block veyra-firstboot.service
-"""
 
 FIRSTBOOT_SCRIPT = r"""#!/usr/bin/env bash
 set -uo pipefail
 
 MARKER=/var/lib/veyra/firstboot-pending
+[[ $EUID -eq 0 ]] || { echo "Run this installer through sudo."; exit 1; }
+[[ -r "$MARKER" ]] || { echo "No first-boot package install is pending."; exit 1; }
 USER_NAME="$(cat "$MARKER")"
 USER_HOME="$(getent passwd "$USER_NAME" | cut -d: -f6)"
 SUDOERS=/etc/sudoers.d/99-veyra-firstboot
@@ -53,6 +39,7 @@ run_user git config --global merge.tool vscode || true
 run_user git config --global mergetool.vscode.cmd 'code --wait "$MERGED"' || true
 
 # --- Network part ---
+echo "Waiting for network access to the AUR..."
 for _ in $(seq 1 36); do
     ping -c1 -W2 aur.archlinux.org >/dev/null 2>&1 && break
     sleep 5
@@ -70,39 +57,60 @@ if [ -f "$USER_HOME/wallpapers/wallpaper.jpg" ]; then
 fi
 
 cleanup_sudo
-systemctl disable veyra-firstboot.service
-rm -f /etc/systemd/system/veyra-firstboot.service "$0" "$MARKER" \
+systemctl disable veyra-firstboot.service >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/veyra-firstboot.service "$0" \
+    /usr/local/lib/veyra/firstboot-launch.sh "$MARKER" \
     /usr/local/lib/veyra/firstboot-online.sh \
     /etc/NetworkManager/dispatcher.d/90-veyra-firstboot
 systemctl daemon-reload
 exit 0
 """
 
-FIRSTBOOT_UNIT = """[Unit]
-Description=Veyra first-boot AUR package install
-ConditionPathExists=/var/lib/veyra/firstboot-pending
-Wants=network-online.target
-After=network-online.target NetworkManager-wait-online.service
+FIRSTBOOT_LAUNCH_SCRIPT = r"""#!/usr/bin/env bash
+set -u
 
-[Service]
-Type=oneshot
-ExecStart=/usr/local/lib/veyra/firstboot-aur.sh
-TimeoutStartSec=infinity
+MARKER=/var/lib/veyra/firstboot-pending
+[[ -r "$MARKER" ]] || exit 0
+[[ "$(cat "$MARKER")" == "$(id -un)" ]] || exit 0
 
-[Install]
-WantedBy=multi-user.target
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+[[ -d "$RUNTIME_DIR" ]] || exit 0
+exec 9>"$RUNTIME_DIR/veyra-firstboot.lock"
+flock -n 9 || exit 0
+
+kitty --title "Veyra First-Login Package Setup" sh -lc '
+    echo "Veyra is installing the remaining first-login packages."
+    echo "The installation output will stay visible in this Kitty window."
+    echo
+    sudo /usr/local/lib/veyra/firstboot-aur.sh
+    status=$?
+    echo
+    if [ "$status" -eq 0 ]; then
+        echo "Veyra first-login setup completed successfully."
+    else
+        echo "Setup exited with status $status. It will retry after your next login."
+    fi
+    echo
+    read -r -p "Press Enter to close this window..." _
+    exit "$status"
+'
 """
 
 
 def install_firstboot(cfg: dict) -> None:
-    step("First-boot AUR service")
+    step("First-login AUR setup")
     script = FIRSTBOOT_SCRIPT.replace("@PACKAGES@", " ".join(AUR_PACKAGES))
     put(FIRSTBOOT_SCRIPT_PATH, script, 0o755)
-    put("/etc/systemd/system/veyra-firstboot.service", FIRSTBOOT_UNIT)
-    put("/usr/local/lib/veyra/firstboot-online.sh", ONLINE_SCRIPT, 0o755)
-    put("/etc/NetworkManager/dispatcher.d/90-veyra-firstboot", DISPATCHER, 0o755)
+    put(FIRSTBOOT_LAUNCH_PATH, FIRSTBOOT_LAUNCH_SCRIPT, 0o755)
     put(FIRSTBOOT_MARKER, cfg["username"] + "\n")
-    chroot("systemctl", "enable", "veyra-firstboot.service")
+    chroot("systemctl", "disable", "veyra-firstboot.service", check=False)
+    for stale_path in (
+        "/etc/systemd/system/veyra-firstboot.service",
+        "/etc/systemd/system/multi-user.target.wants/veyra-firstboot.service",
+        "/usr/local/lib/veyra/firstboot-online.sh",
+        "/etc/NetworkManager/dispatcher.d/90-veyra-firstboot",
+    ):
+        target(stale_path).unlink(missing_ok=True)
 
 
 def install_rivet(cfg: dict) -> None:

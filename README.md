@@ -71,8 +71,18 @@ and udev rules grant the desktop user monitor DDC/CI and backlight access.
 
 The build bundles the adjacent dotfiles checkout, excluding Neovim. The
 installer applies it with `setup.sh --config-only`, so desktop configuration
-does not need a separate download. The first-boot service uses the network to
-install AUR-only Wallust, the Catppuccin cursor package, and Temurin JDK.
+does not need a separate download. On the first desktop login, a Kitty window
+opens and shows the remaining AUR installs for Wallust, the Catppuccin cursor
+package, and Temurin JDK. Failed installs remain pending and retry at the next
+login. Those package names were checked against the AUR RPC and are currently
+available.
+
+The Veyra Dashboard, Displays, Wi-Fi, Bluetooth, System Monitor, and Settings
+panels are shipped by the dotfiles config and attach to the bar surface.
+Appearance and Wallpaper remain separate shell surfaces. All are available from
+the desktop application menu. The AUR-ready
+`veyra-quickshell-apps-git` recipe is in `aur/`; add it to first-boot installs
+after the package is published to the AUR.
 
 ## Layout
 

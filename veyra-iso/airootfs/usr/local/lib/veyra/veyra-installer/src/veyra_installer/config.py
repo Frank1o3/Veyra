@@ -221,5 +221,6 @@ KERNEL_PROFILES = {
     "znver4": ("CachyOS Zen 4/5 (znver4)", "linux-cachyos", "-znver4"),
 }
 
-# Transitional package list used by the existing first-boot AUR service.
+# AUR packages used on first login. Keep unpublished Veyra packages out of this
+# list until their PKGBUILD has been pushed to the AUR.
 AUR_PACKAGES = ["wallust-git", "catppuccin-cursors-mocha", "jdk-temurin"]

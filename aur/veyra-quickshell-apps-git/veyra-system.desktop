@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Veyra System Monitor
+Comment=View live hardware and system statistics
+Exec=veyra-app-launch desktopApp open system
+Icon=utilities-system-monitor
+Terminal=false
+Type=Application
+Categories=System;Monitor;
+StartupNotify=false

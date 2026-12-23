@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+
+set -u
+
+target="${1:-dashboard}"
+method="${2:-open}"
+if [ "$#" -ge 2 ]; then
+  shift 2
+else
+  shift "$#"
+fi
+
+call_app() {
+  qs ipc call "$target" "$method" "$@" >/dev/null 2>&1
+}
+
+app_config=/usr/share/veyra/quickshell/app-shell.qml
+
+call_packaged_app() {
+  qs -p "$app_config" ipc call \
+    "$target" "$method" "$@" >/dev/null 2>&1
+}
+
+if call_app "$@"; then
+  exit 0
+fi
+
+if ! call_packaged_app "$@"; then
+  qs -p "$app_config" -n -d >/dev/null 2>&1 || true
+fi
+for _ in $(seq 1 30); do
+  if call_packaged_app "$@"; then
+    exit 0
+  fi
+  sleep 0.2
+done
+
+notify-send "Veyra" "The Quickshell application did not start. Check the shell logs." 2>/dev/null || true
+exit 1
