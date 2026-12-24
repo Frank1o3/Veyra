@@ -47,6 +47,7 @@ run_user() {
         LOGNAME="$USER_NAME" \
         XDG_CONFIG_HOME="$USER_HOME/.config" \
         XDG_CACHE_HOME="$USER_HOME/.cache" \
+        XDG_STATE_HOME="$USER_HOME/.local/state" \
         "$@"
 }
 
@@ -76,11 +77,17 @@ if ! command -v paru >/dev/null 2>&1; then
     exit 1
 fi
 
-# paru builds packages as the desktop user. Prepare its cache with the right
-# owner so a prior root-run or interrupted setup cannot block its build dir.
+# paru builds packages as the desktop user. Prepare its state and cache paths
+# with the right owner so root-run setup cannot block later writes.
 install -d -o "$USER_NAME" -g "$USER_GROUP" -m 0755 \
+    "$USER_HOME/.local" "$USER_HOME/.local/state" "$USER_HOME/.local/state/paru" \
     "$USER_HOME/.cache" "$USER_HOME/.cache/paru" "$USER_HOME/.cache/paru/clone" || {
-        echo "Could not prepare paru's cache directory under $USER_HOME/.cache."
+        echo "Could not prepare paru's state or cache directories under $USER_HOME."
+        exit 1
+    }
+chown -R "$USER_NAME:$USER_GROUP" \
+    "$USER_HOME/.local/state/paru" "$USER_HOME/.cache/paru" || {
+        echo "Could not set ownership on paru's state or cache directories."
         exit 1
     }
 
