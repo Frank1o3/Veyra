@@ -208,8 +208,12 @@ CLEANUP_FILES = {
     "/etc/systemd/system/snapper-cleanup.service.d/sync.conf": (
         "[Service]\nExecStartPost=-/usr/bin/btrfs subvolume sync /\n"
     ),
-    # delete ~/.cache files untouched for 30 days
-    "/etc/user-tmpfiles.d/veyra-cache.conf": "e %C - - - 30d\n",
+    # Only age rebuildable caches. Keep browser caches under browser control.
+    "/etc/user-tmpfiles.d/veyra-cache.conf": (
+        "# Remove old AUR build checkouts and generated file thumbnails.\n"
+        "e %C/paru/clone - - - 30d\n"
+        "e %C/thumbnails - - - 30d\n"
+    ),
 }
 
 # CachyOS optimized package repository profiles. Zen4 packages are for AMD

@@ -1,10 +1,7 @@
-name: Build and publish Veyra ISO beta
+name: Build and publish Veyra ISO prerelease
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 jobs:
   build-iso:
@@ -105,12 +102,20 @@ jobs:
           cp "${ISO_PATH}" "${GITHUB_WORKSPACE}/VeyraOS.x86_64.iso"
           ls -l "${GITHUB_WORKSPACE}/VeyraOS.x86_64.iso"
 
-      - name: Publish beta release
+      - name: Set release metadata
+        id: release_metadata
+        shell: bash
+        run: |
+          release_id="$(date -u +'%Y%m%d')-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          echo "tag=beta-${release_id}" >> "$GITHUB_OUTPUT"
+          echo "name=VeyraOS Beta ${release_id}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish beta prerelease
         if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: beta
-          name: VeyraOS beta
+          tag_name: ${{ steps.release_metadata.outputs.tag }}
+          name: ${{ steps.release_metadata.outputs.name }}
           prerelease: true
           generate_release_notes: true
           files: |

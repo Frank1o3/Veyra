@@ -62,6 +62,12 @@ Unidentified or unsupported older NVIDIA models remain on Nouveau.
 The selected disk is erased; back up any data you need. Installer output is
 shown live and appended to `/tmp/veyra-install.log`.
 
+The installed system uses zram as its first swap tier and retains the disk swap
+for hibernation. Automatic maintenance caps the journal, disables core dumps,
+trims SSDs, limits old package archives to two versions, and cleans old
+Snapper snapshots. Per-user cleanup removes only stale AUR build checkouts and
+generated thumbnails after 30 days; browser caches are left to the browser.
+
 The installed system identifies itself as Veyra while retaining Arch Linux
 compatibility metadata. Fastfetch's Veyra logo and system-information layout
 come from the bundled dotfiles. The installed user is added to the `i2c` group,

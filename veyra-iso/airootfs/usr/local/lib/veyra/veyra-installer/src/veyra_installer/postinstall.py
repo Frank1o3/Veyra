@@ -20,13 +20,35 @@ MARKER=/var/lib/veyra/firstboot-pending
 [[ -r "$MARKER" ]] || { echo "No first-boot package install is pending."; exit 1; }
 USER_NAME="$(cat "$MARKER")"
 USER_HOME="$(getent passwd "$USER_NAME" | cut -d: -f6)"
+USER_GROUP="$(id -gn "$USER_NAME" 2>/dev/null)"
 SUDOERS=/etc/sudoers.d/99-veyra-firstboot
 PACKAGES=(@PACKAGES@)
+
+if [[ -z "$USER_HOME" || -z "$USER_GROUP" || ! -d "$USER_HOME" ]]; then
+    echo "Could not resolve the home directory or primary group for $USER_NAME."
+    exit 1
+fi
+chown "$USER_NAME:$USER_GROUP" "$USER_HOME" || {
+    echo "Could not set ownership on $USER_HOME."
+    exit 1
+}
+chmod u+rwx "$USER_HOME" || {
+    echo "Could not make $USER_HOME writable by $USER_NAME."
+    exit 1
+}
 
 cleanup_sudo() { rm -f "$SUDOERS"; }
 trap cleanup_sudo EXIT
 
-run_user() { runuser -u "$USER_NAME" -- env HOME="$USER_HOME" "$@"; }
+run_user() {
+    runuser -u "$USER_NAME" -- env \
+        HOME="$USER_HOME" \
+        USER="$USER_NAME" \
+        LOGNAME="$USER_NAME" \
+        XDG_CONFIG_HOME="$USER_HOME/.config" \
+        XDG_CACHE_HOME="$USER_HOME/.cache" \
+        "$@"
+}
 
 # --- Config that setup.sh skips in --config-only mode (no network needed) ---
 echo "Setting up default applications..."
@@ -48,6 +70,19 @@ ping -c1 -W2 aur.archlinux.org >/dev/null 2>&1 || { echo "No network; will retry
 
 echo "$USER_NAME ALL=(ALL) NOPASSWD: ALL" > "$SUDOERS"
 chmod 440 "$SUDOERS"
+
+if ! command -v paru >/dev/null 2>&1; then
+    echo "paru is not installed in the new system; the first-login AUR setup cannot continue."
+    exit 1
+fi
+
+# paru builds packages as the desktop user. Prepare its cache with the right
+# owner so a prior root-run or interrupted setup cannot block its build dir.
+install -d -o "$USER_NAME" -g "$USER_GROUP" -m 0755 \
+    "$USER_HOME/.cache" "$USER_HOME/.cache/paru" "$USER_HOME/.cache/paru/clone" || {
+        echo "Could not prepare paru's cache directory under $USER_HOME/.cache."
+        exit 1
+    }
 
 run_user rustup default stable || exit 1
 run_user paru -Syu --needed --noconfirm --skipreview "${PACKAGES[@]}" || exit 1
