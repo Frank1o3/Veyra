@@ -3,7 +3,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .config import BASE_PACKAGES, KERNEL_PROFILES, MOUNT
+from .config import (
+    BASE_PACKAGES,
+    CACHYOS_REPO_FALLBACKS,
+    CACHYOS_REPO_MIRRORLISTS,
+    KERNEL_PROFILES,
+    MOUNT,
+)
 from .hardware import Hardware
 from .shell import InstallerError, run
 from .ui import console, step
@@ -14,11 +20,10 @@ def build_package_list(hw: Hardware, profile: str) -> list[str]:
     if profile not in KERNEL_PROFILES:
         raise InstallerError(f"Unknown CachyOS package profile: {profile}")
     packages = list(BASE_PACKAGES) + list(hw.extra_packages)
-    if profile in {"v3", "v4", "znver4"}:
-        packages.append(
-            "cachyos-v3-mirrorlist" if profile == "v3"
-            else "cachyos-v4-mirrorlist"
-        )
+    for suffix in CACHYOS_REPO_FALLBACKS[profile]:
+        mirrorlist = CACHYOS_REPO_MIRRORLISTS[suffix]
+        if suffix and mirrorlist not in packages:
+            packages.append(mirrorlist)
     return list(dict.fromkeys(packages))
 
 
@@ -35,28 +40,36 @@ def prepare_keys_and_mirrors(profile: str) -> None:
 
     if profile not in KERNEL_PROFILES:
         raise InstallerError(f"Unknown CachyOS package profile: {profile}")
-    _, _, repo_suffix = KERNEL_PROFILES[profile]
-    if repo_suffix:
-        mirrorlist_file = (
-            "cachyos-v3-mirrorlist" if repo_suffix == "-v3"
-            else "cachyos-v4-mirrorlist"
+    repo_suffixes = CACHYOS_REPO_FALLBACKS[profile]
+    optimized = "".join(
+        "".join(
+            f"[{repo}{suffix}]\n"
+            f"Include = /etc/pacman.d/{CACHYOS_REPO_MIRRORLISTS[suffix]}\n\n"
+            for repo in ("cachyos", "cachyos-core", "cachyos-extra")
         )
-        optimized = "".join(
-            f"[{repo}]\nInclude = /etc/pacman.d/{mirrorlist_file}\n\n"
-            for repo in (
-                "cachyos" + repo_suffix,
-                "cachyos-core" + repo_suffix,
-                "cachyos-extra" + repo_suffix,
-            )
-        )
-        conf = Path("/etc/pacman.conf")
-        text = conf.read_text()
-        if "[cachyos" + repo_suffix + "]" not in text:
-            if "[cachyos]\n" not in text:
-                raise InstallerError("The live ISO pacman.conf has no [cachyos] repository.")
-            conf.write_text(text.replace("[cachyos]\n", optimized + "[cachyos]\n", 1))
+        for suffix in repo_suffixes
+        if suffix
+    )
+    conf = Path("/etc/pacman.conf")
+    text = conf.read_text()
+    marker_start = "# Veyra CPU-compatible CachyOS repositories (managed by installer)\n"
+    marker_end = "# End Veyra CPU-compatible CachyOS repositories\n\n"
+    if marker_start in text and marker_end in text:
+        before, marked = text.split(marker_start, 1)
+        _, after = marked.split(marker_end, 1)
+        text = before + after
+    if "[cachyos]\n" not in text:
+        raise InstallerError("The live ISO pacman.conf has no [cachyos] repository.")
+    if optimized:
+        managed = f"{marker_start}{optimized}{marker_end}"
+        text = text.replace("[cachyos]\n", managed + "[cachyos]\n", 1)
+    conf.write_text(text)
 
-    console.print(f"Using {KERNEL_PROFILES[profile][0]} package repositories.")
+    profiles = [suffix.removeprefix("-") or "generic" for suffix in repo_suffixes]
+    console.print(
+        f"Using {KERNEL_PROFILES[profile][0]} repositories, with compatible "
+        f"fallbacks: {' → '.join(profiles)} → Arch."
+    )
     run("pacman -Syy --noconfirm")
 
 

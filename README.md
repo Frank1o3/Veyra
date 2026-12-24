@@ -53,6 +53,13 @@ packages, and creates the user in the `wheel` group with Fish as the login
 shell. Limine waits five seconds and remembers the previously selected kernel
 or snapshot for the next boot.
 
+`sbctl` is installed for users who want to set up Secure Boot themselves. Veyra
+does not change firmware keys or enable Secure Boot during installation. Limine
+needs its own config-hash enrollment as well as a trusted signature, so follow
+the current [CachyOS Limine Secure Boot guide](https://wiki.cachyos.org/configuration/secure_boot_setup/)
+and your motherboard's instructions. Keep Microsoft's keys enrolled if the
+machine also needs to boot Windows.
+
 CPU microcode is selected from the detected vendor. Intel and AMD graphics
 receive Mesa/Vulkan userspace packages. NVIDIA models identified as RTX 3050 or
 newer use the open NVIDIA kernel module. Older RTX models and supported GTX

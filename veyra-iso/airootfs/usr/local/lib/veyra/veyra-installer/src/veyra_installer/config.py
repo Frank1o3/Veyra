@@ -28,7 +28,8 @@ BASE_PACKAGES = [
 
     # 2. Filesystems, bootloader, snapshots, swap
     "btrfs-progs", "dosfstools", "ntfs-3g", "exfatprogs", "efibootmgr",
-    "limine", "limine-mkinitcpio-hook", "snapper", "snap-pac", "limine-snapper-sync",
+    "limine", "limine-mkinitcpio-hook", "sbctl",
+    "snapper", "snap-pac", "limine-snapper-sync",
     "zram-generator",
 
     # 3. Core services and system access
@@ -223,6 +224,24 @@ KERNEL_PROFILES = {
     "v3": ("CachyOS x86-64-v3", "linux-cachyos", "-v3"),
     "v4": ("CachyOS x86-64-v4", "linux-cachyos", "-v4"),
     "znver4": ("CachyOS Zen 4/5 (znver4)", "linux-cachyos", "-znver4"),
+}
+
+# Repository priority follows the most optimized profile the selected CPU can
+# run, then falls back through compatible CachyOS builds to the generic repo.
+# Arch repositories remain after these in pacman.conf.
+CACHYOS_REPO_FALLBACKS = {
+    "generic": ("",),
+    "v3": ("-v3", ""),
+    "v4": ("-v4", "-v3", ""),
+    "znver4": ("-znver4", "-v4", "-v3", ""),
+}
+
+CACHYOS_REPO_MIRRORLISTS = {
+    "": "cachyos-mirrorlist",
+    "-v3": "cachyos-v3-mirrorlist",
+    "-v4": "cachyos-v4-mirrorlist",
+    # CachyOS publishes the Zen4 repository through its v4 mirrorlist.
+    "-znver4": "cachyos-v4-mirrorlist",
 }
 
 # AUR packages used on first login. Keep unpublished Veyra packages out of this
