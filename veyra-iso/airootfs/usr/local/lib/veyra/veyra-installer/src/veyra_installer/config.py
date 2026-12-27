@@ -58,9 +58,13 @@ BASE_PACKAGES = [
     "nm-connection-editor",
 
     # 7. Fonts, icons and themes
-    "noto-fonts", "noto-fonts-emoji", "ttf-jetbrains-mono-nerd", "ttf-nerd-fonts-symbols",
-    "ttf-nerd-fonts-symbols-common", "inter-font",
-    "adw-gtk-theme", "papirus-icon-theme", "adwaita-cursors",
+    "noto-fonts", "noto-fonts-emoji",
+    "ttf-jetbrains-mono-nerd",
+    "ttf-nerd-fonts-symbols", "ttf-nerd-fonts-symbols-common",
+    "inter-font",
+    "ttf-liberation", "otf-latinmodern-math",
+    "ttf-dejavu", "ttf-carlito", "ttf-caladea",
+    "adw-gtk-theme", "papirus-icon-theme", "adwaita-cursors"
 
     # 8. Desktop applications
     "thunar", "thunar-archive-plugin", "thunar-media-tags-plugin", "thunar-volman",
