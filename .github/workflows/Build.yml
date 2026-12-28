@@ -100,8 +100,8 @@ jobs:
             exit 1
           fi
 
-          cp "${ISO_PATH}" "${GITHUB_WORKSPACE}/VeyraOS.x86_64.iso"
-          ls -l "${GITHUB_WORKSPACE}/VeyraOS.x86_64.iso"
+          cp "${ISO_PATH}" "${GITHUB_WORKSPACE}/veyra.x86_64.iso"
+          ls -l "${GITHUB_WORKSPACE}/veyra.x86_64.iso"
 
       - name: Set release metadata
         id: release_metadata
@@ -120,4 +120,4 @@ jobs:
           prerelease: true
           generate_release_notes: true
           files: |
-            ${{ github.workspace }}/VeyraOS.x86_64.iso
+            ${{ github.workspace }}/veyra.x86_64.iso
