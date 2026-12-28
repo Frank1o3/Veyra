@@ -55,6 +55,7 @@ jobs:
           pacman -Syu --noconfirm
           pacman -S --noconfirm --needed \
             base-devel \
+            grub \
             archlinux-keyring \
             archiso \
             git \
