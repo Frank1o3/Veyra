@@ -28,6 +28,7 @@ from .hardware import detect_hardware, swap_size_mib
 from .shell import InstallerError, is_mounted, run
 from .ui import (
     ask_keyboard,
+    ask_development_tools,
     ask_locale,
     ask_password,
     ask_timezone,
@@ -91,7 +92,8 @@ def main() -> int:
         xkb_layout, console_keymap = ask_keyboard()
         password = ask_password()
         kernel_profile = ask_kernel_profile(hw)
-        pkgs = packages.build_package_list(hw, kernel_profile)
+        include_dev_tools = ask_development_tools()
+        pkgs = packages.build_package_list(hw, kernel_profile, include_dev_tools)
         packages.prepare_keys_and_mirrors(kernel_profile)
 
         summary = Table(title="Summary", show_header=False)
@@ -104,6 +106,10 @@ def main() -> int:
             ("Timezone", timezone),
             ("Keyboard", f"{xkb_layout} (console: {console_keymap})"),
             ("Kernel", KERNEL_PROFILES[kernel_profile][0]),
+            (
+                "Development tools",
+                "included" if include_dev_tools else "temporary AUR build tools only",
+            ),
             ("Package source", "Network repositories (required)"),
             ("Packages", str(len(pkgs))),
         ):
@@ -127,6 +133,7 @@ def main() -> int:
             xkb_layout=xkb_layout,
             console_keymap=console_keymap,
             password=password,
+            include_dev_tools=include_dev_tools,
         )
         system.configure_system(cfg)
         memory.configure_zram()
@@ -138,6 +145,7 @@ def main() -> int:
         postinstall.install_firstboot(cfg)
         system.enable_services()
         bootloader.install_bootloader(target_disk, layout)
+        packages.clean_initial_cache()
         snapshots.create_initial_snapshot()
 
         run(["swapoff", layout.swap], check=False)

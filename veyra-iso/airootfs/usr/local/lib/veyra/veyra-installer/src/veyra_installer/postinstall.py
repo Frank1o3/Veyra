@@ -11,6 +11,69 @@ from .ui import step
 FIRSTBOOT_SCRIPT_PATH = "/usr/local/lib/veyra/firstboot-aur.sh"
 FIRSTBOOT_LAUNCH_PATH = "/usr/local/lib/veyra/firstboot-launch.sh"
 FIRSTBOOT_MARKER = "/var/lib/veyra/firstboot-pending"
+GREETD_THEME_SYNC_PATH = "/usr/local/bin/veyra-greetd-theme-sync"
+
+GREETD_THEME_SYNC_SCRIPT = r"""#!/usr/bin/env python3
+import json
+import os
+import pwd
+import sys
+from pathlib import Path
+
+
+def replace_file(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    temporary.write_bytes(data)
+    temporary.chmod(0o644)
+    temporary.replace(path)
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("Usage: veyra-greetd-theme-sync <username>", file=sys.stderr)
+        return 2
+
+    try:
+        home = Path(pwd.getpwnam(sys.argv[1]).pw_dir)
+    except KeyError:
+        print(f"Unknown user: {sys.argv[1]}", file=sys.stderr)
+        return 1
+
+    source_colors = home / ".config/quickshell/colors.json"
+    source_wallpaper = home / "wallpapers/wallpaper.jpg"
+    theme_state = Path("/usr/share/quickshell-greetd/themes/veyra/state")
+    wallpaper = theme_state / "wallpaper.jpg"
+    colors = theme_state / "config/quickshell/colors.json"
+
+    if not source_colors.is_file() or not source_wallpaper.is_file():
+        print("The current wallpaper or Quickshell palette is missing.", file=sys.stderr)
+        return 1
+
+    try:
+        data = json.loads(source_colors.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"Could not read the Quickshell palette: {error}", file=sys.stderr)
+        return 1
+    if not isinstance(data, dict):
+        print("The Quickshell palette must contain a JSON object.", file=sys.stderr)
+        return 1
+
+    try:
+        replace_file(wallpaper, source_wallpaper.read_bytes())
+        data["wallpaper"] = str(wallpaper)
+        replace_file(colors, (json.dumps(data, indent=2) + "\n").encode("utf-8"))
+    except OSError as error:
+        print(f"Could not update the greetd theme: {error}", file=sys.stderr)
+        return 1
+
+    print("Updated the greetd wallpaper and palette.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+"""
 
 FIRSTBOOT_SCRIPT = r"""#!/usr/bin/env bash
 set -uo pipefail
@@ -23,6 +86,7 @@ USER_HOME="$(getent passwd "$USER_NAME" | cut -d: -f6)"
 USER_GROUP="$(id -gn "$USER_NAME" 2>/dev/null)"
 SUDOERS=/etc/sudoers.d/99-veyra-firstboot
 PACKAGES=(@PACKAGES@)
+KEEP_DEV_TOOLCHAIN=@KEEP_DEV_TOOLCHAIN@
 
 if [[ -z "$USER_HOME" || -z "$USER_GROUP" || ! -d "$USER_HOME" ]]; then
     echo "Could not resolve the home directory or primary group for $USER_NAME."
@@ -92,10 +156,95 @@ chown -R "$USER_NAME:$USER_GROUP" \
     }
 
 run_user rustup default stable || exit 1
-run_user paru -Syu --needed --noconfirm --skipreview "${PACKAGES[@]}" || exit 1
+run_user paru -Syu --needed --noconfirm --skipreview --cleanafter "${PACKAGES[@]}" || exit 1
 
 if [ -f "$USER_HOME/wallpapers/wallpaper.jpg" ]; then
     run_user wallust run "$USER_HOME/wallpapers/wallpaper.jpg" || true
+fi
+
+# Prepare the shared Quickshell lock surface as the greetd login theme.
+# The agreety TUI remains configured until this succeeds, so failed setup keeps
+# a working greetd login prompt.
+THEME_DIR=/usr/share/quickshell-greetd/themes/veyra
+if ! qsgreet-theme-prepare "$USER_HOME/.config/quickshell" \
+    --surface modules/lockscreen/LockSurface.qml \
+    --context modules/lockscreen/LockContext.qml \
+    --force "$THEME_DIR"; then
+    echo "Could not prepare Veyra's Quickshell greetd theme; agreety stays configured."
+    exit 1
+fi
+chmod -R a+rX "$THEME_DIR" || exit 1
+/usr/local/bin/veyra-greetd-theme-sync "$USER_NAME" || exit 1
+
+for group in video input seat; do
+    if getent group "$group" >/dev/null 2>&1; then
+        usermod -aG "$group" greeter || exit 1
+    fi
+done
+
+cat > /etc/greetd/config.toml <<'EOF'
+[terminal]
+vt = 1
+
+[default_session]
+command = "/usr/bin/quickshell-greetd-launcher"
+user = "greeter"
+EOF
+
+cat > /etc/quickshell-greetd/config.env <<EOF
+QSGREET_THEME=veyra
+QSGREET_USER=$USER_NAME
+QSGREET_LOCK_USER=1
+QSGREET_COMPOSITOR=cage
+EOF
+
+cat > /etc/systemd/system/veyra-greetd-theme-sync.service <<EOF
+[Unit]
+Description=Sync Veyra wallpaper and palette to the Quickshell greetd theme
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/veyra-greetd-theme-sync $USER_NAME
+EOF
+
+cat > /etc/systemd/system/veyra-greetd-theme-sync.path <<EOF
+[Unit]
+Description=Watch Veyra wallpaper and palette for greetd theme changes
+
+[Path]
+PathChanged=$USER_HOME/wallpapers/wallpaper.jpg
+PathChanged=$USER_HOME/.config/quickshell/colors.json
+Unit=veyra-greetd-theme-sync.service
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload || exit 1
+systemctl enable --now veyra-greetd-theme-sync.path || exit 1
+systemctl enable greetd.service || exit 1
+echo "Veyra's Quickshell greetd theme is ready for the next boot."
+
+if [[ "$KEEP_DEV_TOOLCHAIN" != true ]]; then
+    echo "Removing the temporary Rust toolchain and its downloaded crate caches."
+    if ! run_user rustup toolchain uninstall stable; then
+        echo "Warning: the temporary Rust toolchain could not be removed."
+    fi
+    rm -rf "$USER_HOME/.cargo/registry" "$USER_HOME/.cargo/git" || \
+        echo "Warning: some Rust crate caches could not be removed."
+
+    mapfile -t BUILD_PACKAGES < <(pacman -Qqg base-devel)
+    if pacman -Q rustup >/dev/null 2>&1; then
+        BUILD_PACKAGES+=(rustup)
+    fi
+    if ((${#BUILD_PACKAGES[@]})); then
+        if pacman -D --asdeps "${BUILD_PACKAGES[@]}" && \
+            pacman -Rns --noconfirm --unneeded "${BUILD_PACKAGES[@]}"; then
+            echo "Removed build-only packages that are not needed by installed software."
+        else
+            echo "Warning: some build-only packages remain installed."
+        fi
+    fi
 fi
 
 cleanup_sudo
@@ -142,8 +291,17 @@ kitty --title "Veyra First-Login Package Setup" sh -lc '
 def install_firstboot(cfg: dict) -> None:
     step("First-login AUR setup")
     script = FIRSTBOOT_SCRIPT.replace("@PACKAGES@", " ".join(AUR_PACKAGES))
+    script = script.replace(
+        "@KEEP_DEV_TOOLCHAIN@",
+        "true" if cfg["include_dev_tools"] else "false",
+    )
     put(FIRSTBOOT_SCRIPT_PATH, script, 0o755)
     put(FIRSTBOOT_LAUNCH_PATH, FIRSTBOOT_LAUNCH_SCRIPT, 0o755)
+    put(GREETD_THEME_SYNC_PATH, GREETD_THEME_SYNC_SCRIPT, 0o755)
+    put(
+        "/etc/greetd/config.toml",
+        '[terminal]\nvt = 1\n\n[default_session]\ncommand = "agreety --cmd /usr/bin/Hyprland"\nuser = "greeter"\n',
+    )
     put(FIRSTBOOT_MARKER, cfg["username"] + "\n")
     chroot("systemctl", "disable", "veyra-firstboot.service", check=False)
     for stale_path in (

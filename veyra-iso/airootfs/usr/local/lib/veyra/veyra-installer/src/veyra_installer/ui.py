@@ -145,3 +145,12 @@ def ask_kernel_profile(hw: Hardware) -> str:
         console.print("Using the generic profile.")
         return "generic"
     return profile
+
+
+def ask_development_tools() -> bool:
+    console.print(
+        "Optional development packages include Clang/LLVM, CMake, debuggers, "
+        "Node.js, Python tooling, and Neovim. If declined, the compiler and Rust "
+        "tools used for first-login AUR builds are removed after setup."
+    )
+    return Confirm.ask("Install the optional development toolchain?", default=False)

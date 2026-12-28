@@ -7,19 +7,26 @@ from .config import (
     BASE_PACKAGES,
     CACHYOS_REPO_FALLBACKS,
     CACHYOS_REPO_MIRRORLISTS,
+    DEV_PACKAGES,
     KERNEL_PROFILES,
     MOUNT,
 )
 from .hardware import Hardware
-from .shell import InstallerError, run
+from .shell import InstallerError, chroot, run
 from .ui import console, step
 
 
-def build_package_list(hw: Hardware, profile: str) -> list[str]:
+def build_package_list(
+    hw: Hardware,
+    profile: str,
+    include_dev_tools: bool = False,
+) -> list[str]:
     """Build one complete package transaction for the selected hardware."""
     if profile not in KERNEL_PROFILES:
         raise InstallerError(f"Unknown CachyOS package profile: {profile}")
     packages = list(BASE_PACKAGES) + list(hw.extra_packages)
+    if include_dev_tools:
+        packages.extend(DEV_PACKAGES)
     for suffix in CACHYOS_REPO_FALLBACKS[profile]:
         mirrorlist = CACHYOS_REPO_MIRRORLISTS[suffix]
         if suffix and mirrorlist not in packages:
@@ -82,3 +89,10 @@ def install_system(packages: list[str], profile: str) -> None:
         "pacstrap", "-C", "/etc/pacman.conf", "-P", MOUNT,
         *packages,
     ])
+
+
+def clean_initial_cache() -> None:
+    """Drop the downloaded archives left by this first install transaction."""
+    step("Initial package-cache cleanup")
+    if chroot("paccache", "-rk0", check=False) != 0:
+        console.print("[yellow]Could not remove all initial package archives.[/yellow]")

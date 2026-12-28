@@ -35,7 +35,7 @@ BASE_PACKAGES = [
     # 3. Core services and system access
     "sudo", "networkmanager", "openssh", "udisks2", "upower",
     "bluez", "bluez-utils", "iptables", "nftables", "ufw", "ufw-extras",
-    "i2c-tools", "glibc-locales", "glib2", "glib2-devel", "libusb", "libcap-ng",
+    "i2c-tools", "glibc-locales", "glib2", "libusb", "libcap-ng",
     "libcaca", "libcdio", "libcdio-paranoia", "giflib",
 
     # 4. Shell and command-line essentials
@@ -48,9 +48,10 @@ BASE_PACKAGES = [
     "pipewire", "pipewire-pulse", "pipewire-alsa", "pipewire-jack", "wireplumber",
     "xdg-desktop-portal-hyprland", "xdg-desktop-portal-gtk",
     "gnome-keyring", "polkit",
+    "lib32-glibc", "lib32-gcc-libs",
 
     # 6. Login manager, compositor and desktop shell
-    "sddm", "hyprland", "hyprlock", "hypridle", "hyprshutdown", "quickshell",
+    "greetd", "greetd-agreety", "cage", "hyprland", "hyprlock", "hypridle", "hyprshutdown", "quickshell",
     "qt6-wayland", "qt5-wayland", "qt6ct", "qt6-5compat",
     "qt5-graphicaleffects", "qt5-quickcontrols2",
     "awww", "kitty", "wl-clipboard", "grim", "slurp",
@@ -64,24 +65,30 @@ BASE_PACKAGES = [
     "inter-font",
     "ttf-liberation", "otf-latinmodern-math",
     "ttf-dejavu", "ttf-carlito", "ttf-caladea",
-    "adw-gtk-theme", "papirus-icon-theme", "adwaita-cursors"
+    "adw-gtk-theme", "papirus-icon-theme", "adwaita-cursors",
 
     # 8. Desktop applications
     "thunar", "thunar-archive-plugin", "thunar-media-tags-plugin", "thunar-volman",
     "gvfs", "gvfs-mtp", "tumbler", "file-roller", "thunar-vcs-plugin",
     "pavucontrol", "firefox", "mpv", "loupe", "tk",
 
-    # 9. Development toolchain
-    "base-devel", "paru", "python", "uv", "ty", "ruff", "rustup",
-    "clang", "clang-tools-extra", "llvm", "llvm-libs", "lld", "libc++", "libc++abi",
-    "lib32-glibc", "lib32-gcc-libs", "cmake", "ninja", "ccache",
-    "gdb", "lldb", "valgrind", "strace",
-    "nodejs", "npm", "direnv", "neovim", "tree-sitter-cli",
-    "python-gobject", "python-numpy", "python-pillow",
-    "shellcheck", "shfmt", "sqlite",
+    # 9. AUR build bootstrap. The Rust toolchain is removed after firstboot
+    # when the user declines the optional development packages.
+    "base-devel", "paru", "python", "rustup",
 
     # 10. Optional extras
     "gamemode",
+]
+
+# Optional tools that substantially increase the installed footprint. Keep
+# build essentials and Python in BASE_PACKAGES for firstboot AUR setup.
+DEV_PACKAGES = [
+    "uv", "ty", "ruff",
+    "clang", "llvm", "llvm-libs", "lld", "libc++", "libc++abi",
+    "cmake", "ninja", "ccache", "gdb", "lldb", "valgrind", "strace",
+    "nodejs", "npm", "direnv", "neovim", "tree-sitter-cli",
+    "glib2-devel", "python-gobject", "python-numpy", "python-pillow",
+    "shellcheck", "shfmt", "sqlite",
 ]
 
 # XKB layout name (what Hyprland/SDDM use) -> console keymap name (what vconsole uses).
@@ -189,7 +196,7 @@ MAX_SNAPSHOT_ENTRIES=6
 # --- Services (enabled inside the chroot) ---
 SERVICES_ENABLE = [
     "NetworkManager",
-    "sddm",
+    "greetd",
     "bluetooth",
     "systemd-timesyncd",
     "snapper-timeline.timer",
@@ -205,9 +212,11 @@ SERVICES_GLOBAL = ["systemd-tmpfiles-clean.timer"]  # per-user cache aging
 CLEANUP_FILES = {
     "/etc/systemd/journald.conf.d/size.conf": "[Journal]\nSystemMaxUse=200M\n",
     "/etc/systemd/coredump.conf.d/none.conf": "[Coredump]\nStorage=none\n",
-    # keep 2 versions of each cached package instead of 3
+    # Keep two installed-package versions and remove caches for uninstalled packages.
     "/etc/systemd/system/paccache.service.d/keep.conf": (
-        "[Service]\nExecStart=\nExecStart=/usr/bin/paccache -rk2\n"
+        "[Service]\nExecStart=\n"
+        "ExecStart=/usr/bin/paccache -rk2\n"
+        "ExecStart=/usr/bin/paccache -ruk0\n"
     ),
     # wait for deleted snapshots to actually free their space
     "/etc/systemd/system/snapper-cleanup.service.d/sync.conf": (
@@ -248,6 +257,11 @@ CACHYOS_REPO_MIRRORLISTS = {
     "-znver4": "cachyos-v4-mirrorlist",
 }
 
-# AUR packages used on first login. Keep unpublished Veyra packages out of this
-# list until their PKGBUILD has been pushed to the AUR.
-AUR_PACKAGES = ["wallust-git", "catppuccin-cursors-mocha", "jdk-temurin"]
+# AUR packages used on first login. Keep unpublished Veyra-owned packages out
+# of this list until their PKGBUILD has been pushed to the AUR.
+AUR_PACKAGES = [
+    "wallust-git",
+    "catppuccin-cursors-mocha",
+    "jdk-temurin",
+    "quickshell-greetd",
+]
