@@ -13,7 +13,6 @@ networkmanager
 curl
 rfkill
 zsh
-limine
 efibootmgr
 mtools
 pv

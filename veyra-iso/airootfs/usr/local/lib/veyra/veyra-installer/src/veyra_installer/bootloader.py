@@ -32,7 +32,7 @@ def install_bootloader(disk: str, layout: Layout) -> None:
     # Single config location: the one limine-snapper-sync edits. A second copy
     # in /boot/limine/ would go stale and might be picked up instead.
     put("/boot/limine.conf", LIMINE_BASE_CONF)
-    run(["cp", "/usr/share/limine/BOOTX64.EFI", str(boot / "EFI/BOOT/BOOTX64.EFI")])
+    chroot("install", "-Dm644", "/usr/share/limine/BOOTX64.EFI", "/boot/EFI/BOOT/BOOTX64.EFI")
 
     # Rebuild initramfs now that the resume hook is in place.
     chroot("mkinitcpio", "-P")
